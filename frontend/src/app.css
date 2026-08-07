@@ -292,16 +292,6 @@ textarea {
   color: var(--accent);
 }
 
-.icon-btn svg {
-  width: 17px;
-  height: 17px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
 .field {
   width: 100%;
   min-height: 38px;

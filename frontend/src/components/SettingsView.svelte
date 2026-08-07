@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ExternalLink, LogOut } from '../lib/icons';
   import { back } from '../lib/router.svelte';
   import { logout } from '../lib/session.svelte';
   import BackButton from './BackButton.svelte';
@@ -29,7 +30,10 @@
         <span class="label">Signed in</span>
         <span class="hint">Signing out clears this device's cookie only.</span>
       </div>
-      <button class="btn" onclick={logout}>Sign out</button>
+      <button class="btn" onclick={logout}>
+        <LogOut size={15} />
+        <span>Sign out</span>
+      </button>
     </div>
   </section>
 
@@ -41,7 +45,8 @@
         <span class="hint">A minimal self-hosted kanban board.</span>
       </div>
       <a class="btn" href="https://github.com/milanjrodd/roddoska" target="_blank" rel="noreferrer">
-        Source
+        <span>Source</span>
+        <ExternalLink size={15} />
       </a>
     </div>
   </section>

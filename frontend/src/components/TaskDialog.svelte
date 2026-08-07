@@ -5,6 +5,7 @@
   import { LABELS, STATUSES, STATUS_NAMES } from '../lib/api';
   import { addTask, editTask, moveTask, removeTask } from '../lib/board.svelte';
   import { copyText, taskToText } from '../lib/clipboard';
+  import { Check, Copy, Trash2 } from '../lib/icons';
 
   /** `null` opens the dialog on a card that does not exist yet. */
   let { task, onclose }: { task: Task | null; onclose: () => void } = $props();
@@ -164,10 +165,14 @@
           Create
         </button>
       {:else}
-        <button class="btn btn-ghost btn-danger" onclick={destroy}>Delete</button>
+        <button class="btn btn-ghost btn-danger" onclick={destroy}>
+          <Trash2 size={15} />
+          <span>Delete</span>
+        </button>
         <div class="spacer"></div>
         <button class="btn" onclick={copy} title="Copy as text">
-          {copied ? 'Copied' : 'Copy'}
+          {#if copied}<Check size={15} />{:else}<Copy size={15} />{/if}
+          <span>{copied ? 'Copied' : 'Copy'}</span>
         </button>
         <button class="btn btn-primary" onclick={close}>Done</button>
       {/if}

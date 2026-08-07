@@ -7,9 +7,9 @@ A minimal self-hosted kanban board. Projects, cards, four fixed columns, one
 label per card. One password, one container.
 
 Rust (axum 0.8, sqlx 0.9) on PostgreSQL 18, with a Svelte 5 frontend built by
-Bun: 25 KB of gzipped JS, mobile-first, light/dark/system themes. It installs
-to a home screen and runs as a fixed app shell, no page scroll and no pinch
-zoom.
+Bun: 29 KB of gzipped JS including its Lucide icons, mobile-first,
+light/dark/system themes. It installs to a home screen and runs as a fixed app
+shell, no page scroll and no pinch zoom.
 
 ![A board with cards spread across the four columns, light theme](docs/board-light.png)
 
