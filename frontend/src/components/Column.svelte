@@ -48,7 +48,7 @@
     {/if}
 
     {#if slots === 0 && !targeted}
-      <p class="empty mono">No cards</p>
+      <p class="empty mono">No tasks</p>
     {/if}
   </div>
 </section>

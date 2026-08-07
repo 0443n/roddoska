@@ -22,7 +22,7 @@
   );
 
   function remove(project: ProjectSummary) {
-    if (confirm(`Delete "${project.name}" and all of its cards?`)) deleteProject(project.id);
+    if (confirm(`Delete "${project.name}" and all of its tasks?`)) deleteProject(project.id);
   }
 </script>
 
