@@ -62,6 +62,7 @@ pub struct Task {
 pub struct Project {
     pub id: Uuid,
     pub name: String,
+    pub description: String,
     pub position: f64,
     #[serde(with = "time::serde::rfc3339")]
     pub created_at: OffsetDateTime,
@@ -72,6 +73,7 @@ pub struct Project {
 pub struct ProjectRow {
     pub id: Uuid,
     pub name: String,
+    pub description: String,
     pub position: f64,
     pub created_at: OffsetDateTime,
     pub backlog: i64,
@@ -93,6 +95,7 @@ pub struct Counts {
 pub struct ProjectDto {
     pub id: Uuid,
     pub name: String,
+    pub description: String,
     pub position: f64,
     #[serde(with = "time::serde::rfc3339")]
     pub created_at: OffsetDateTime,
@@ -104,6 +107,7 @@ impl From<ProjectRow> for ProjectDto {
         Self {
             id: r.id,
             name: r.name,
+            description: r.description,
             position: r.position,
             created_at: r.created_at,
             counts: Counts {
