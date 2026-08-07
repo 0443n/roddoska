@@ -34,7 +34,7 @@ FROM postgres:18-trixie
 
 # Attaches the published package to the repo on GHCR, which is also what makes
 # the repo's readme show up on the package page.
-LABEL org.opencontainers.image.source=https://github.com/0443n/roddoska \
+LABEL org.opencontainers.image.source=https://github.com/milanjrodd/roddoska \
       org.opencontainers.image.licenses=MIT
 
 ENV PGDATA=/var/lib/postgresql/data \

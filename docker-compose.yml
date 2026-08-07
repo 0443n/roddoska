@@ -2,7 +2,7 @@
 # This file is here for the case where you would rather run Postgres yourself.
 services:
   roddoska:
-    image: ghcr.io/0443n/roddoska:latest
+    image: ghcr.io/milanjrodd/roddoska:latest
     # build: .
     restart: unless-stopped
     ports:
