@@ -1,11 +1,13 @@
 <script lang="ts">
   import type { Status, Task } from '../lib/api';
-  import { STATUSES, STATUS_NAMES } from '../lib/api';
-  import { board, renameProject, tasksIn } from '../lib/board.svelte';
+  import { LABELS, STATUSES, STATUS_NAMES } from '../lib/api';
+  import { board, filter, setLabelFilter, visibleIn } from '../lib/board.svelte';
   import { drag } from '../lib/dnd.svelte';
   import { navigate } from '../lib/router.svelte';
+  import BackButton from './BackButton.svelte';
   import Card from './Card.svelte';
   import Column from './Column.svelte';
+  import ProjectDialog from './ProjectDialog.svelte';
   import TaskDialog from './TaskDialog.svelte';
 
   const narrow = matchMedia('(max-width: 899px)');
@@ -14,8 +16,8 @@
 
   let active = $state<Status>('backlog');
   let opened = $state<Task | null>(null);
-  let renaming = $state(false);
-  let draftName = $state('');
+  let creating = $state(false);
+  let editingProject = $state(false);
   let lastSwitch = 0;
 
   const dragged = $derived(
@@ -45,41 +47,40 @@
       active = STATUSES[index + 1];
     }
   });
-
-  function startRename() {
-    if (!board.project) return;
-    draftName = board.project.name;
-    renaming = true;
-  }
-
-  function commitRename() {
-    const name = draftName.trim();
-    renaming = false;
-    if (board.project && name && name !== board.project.name) {
-      renameProject(board.project.id, name);
-    }
-  }
 </script>
 
 <div class="head">
-  <button class="back mono" onclick={() => navigate('/')} aria-label="Back to projects">
-    &larr; Projects
-  </button>
+  <!-- Always the list, never whatever happened to be on the stack. -->
+  <BackButton onclick={() => navigate('/')} label="Back to projects" />
 
-  {#if renaming}
-    <!-- svelte-ignore a11y_autofocus -->
-    <input
-      class="field name-input"
-      bind:value={draftName}
-      autofocus
-      onblur={commitRename}
-      onkeydown={(event) => {
-        if (event.key === 'Enter') commitRename();
-        if (event.key === 'Escape') renaming = false;
-      }}
-    />
-  {:else}
-    <h1><button class="name" onclick={startRename}>{board.project?.name ?? '...'}</button></h1>
+  <h1>
+    <button class="name" onclick={() => (editingProject = true)}>
+      {board.project?.name ?? '...'}
+    </button>
+  </h1>
+
+  <button class="btn btn-primary create" onclick={() => (creating = true)}>
+    <svg viewBox="0 0 20 20" aria-hidden="true">
+      <path d="M10 4.8v10.4M4.8 10h10.4" />
+    </svg>
+    <span>Create</span>
+  </button>
+</div>
+
+<div class="filters" role="group" aria-label="Filter by label">
+  <span class="mono legend">Label</span>
+  {#each LABELS as label (label)}
+    <button
+      class="chip chip-{label}"
+      class:off={filter.label !== null && filter.label !== label}
+      aria-pressed={filter.label === label}
+      onclick={() => setLabelFilter(label)}
+    >
+      {label}
+    </button>
+  {/each}
+  {#if filter.label}
+    <button class="mono reset" onclick={() => setLabelFilter(null)}>Clear</button>
   {/if}
 </div>
 
@@ -93,7 +94,7 @@
       onclick={() => (active = status)}
     >
       {STATUS_NAMES[status]}
-      <span class="n">{tasksIn(status).length}</span>
+      <span class="n">{visibleIn(status).length}</span>
     </button>
   {/each}
 </nav>
@@ -101,7 +102,7 @@
 <div class="board" data-board>
   {#each STATUSES as status (status)}
     <div class="col" class:active={active === status}>
-      <Column {status} tasks={tasksIn(status)} onopen={(task) => (opened = task)} />
+      <Column {status} tasks={visibleIn(status)} onopen={(task) => (opened = task)} />
     </div>
   {/each}
 </div>
@@ -121,29 +122,25 @@
   <TaskDialog task={openTask} onclose={() => (opened = null)} />
 {/if}
 
+{#if creating}
+  <TaskDialog task={null} onclose={() => (creating = false)} />
+{/if}
+
+{#if editingProject && board.project}
+  <ProjectDialog project={board.project} onclose={() => (editingProject = false)} />
+{/if}
+
 <style>
   .head {
     display: flex;
     align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin-bottom: 14px;
-  }
-
-  .back {
-    padding: 4px 0;
-    border: none;
-    background: none;
-    color: var(--ink-faint);
-    cursor: pointer;
-    transition: color 120ms ease;
-  }
-
-  .back:hover {
-    color: var(--accent);
+    gap: 8px;
+    flex: 0 0 auto;
+    margin-bottom: 10px;
   }
 
   h1 {
+    flex: 1;
     font-size: 20px;
     font-weight: 600;
     letter-spacing: -0.015em;
@@ -151,34 +148,79 @@
   }
 
   .name {
-    padding: 2px 4px;
-    margin-left: -4px;
+    display: block;
+    max-width: 100%;
+    padding: 2px 6px;
+    margin-left: -6px;
     border: 1px solid transparent;
     border-radius: 4px;
     background: none;
     font: inherit;
     color: inherit;
-    cursor: text;
+    cursor: pointer;
     text-align: left;
-    overflow-wrap: anywhere;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  .name:hover {
+  .create {
+    flex: 0 0 auto;
+  }
+
+  .create svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+  }
+
+  .filters {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    flex: 0 0 auto;
+    margin-bottom: 12px;
+  }
+
+  .legend {
+    margin-right: 2px;
+    color: var(--ink-faint);
+  }
+
+  .chip {
+    min-height: 26px;
+    padding: 0 9px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition:
+      opacity 120ms ease,
+      border-color 120ms ease;
+  }
+
+  .chip.off {
+    background: transparent;
     border-color: var(--line);
-    background: var(--surface);
+    color: var(--ink-faint);
   }
 
-  .name-input {
-    max-width: 320px;
-    font-size: 18px;
-    font-weight: 600;
+  .reset {
+    padding: 0 6px;
+    border: none;
+    background: none;
+    color: var(--ink-faint);
+    cursor: pointer;
   }
 
   .tabs {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 4px;
-    margin-bottom: 12px;
+    flex: 0 0 auto;
+    margin-bottom: 10px;
     padding: 3px;
     border: 1px solid var(--line);
     border-radius: var(--radius);
@@ -207,24 +249,25 @@
     opacity: 0.75;
   }
 
-  .tab:hover {
-    color: var(--ink-muted);
-  }
-
   .tab.on {
     background: var(--raised);
     color: var(--ink);
     box-shadow: inset 0 -2px 0 var(--hue);
   }
 
+  /* The one part of the page that owns the leftover height. Each column
+     scrolls inside it, so the head above never leaves the screen. */
   .board {
     display: grid;
     gap: 10px;
+    flex: 1;
+    min-height: 0;
   }
 
   .col {
     display: none;
     min-width: 0;
+    min-height: 0;
   }
 
   .col.active {
@@ -237,6 +280,30 @@
     pointer-events: none;
   }
 
+  @media (hover: hover) {
+    .name:hover {
+      border-color: var(--line);
+      background: var(--surface);
+    }
+
+    .chip.off:hover {
+      border-color: var(--line-strong);
+      color: var(--ink-muted);
+    }
+
+    .reset:hover {
+      color: var(--accent);
+    }
+
+    .tab:hover {
+      color: var(--ink-muted);
+    }
+
+    .tab.on:hover {
+      color: var(--ink);
+    }
+  }
+
   @media (min-width: 900px) {
     .tabs {
       display: none;
@@ -244,7 +311,7 @@
 
     .board {
       grid-template-columns: repeat(4, minmax(200px, 1fr));
-      align-items: start;
+      align-items: stretch;
     }
 
     .col,

@@ -22,8 +22,13 @@ export interface Counts {
 export interface Project {
   id: string;
   name: string;
+  description: string;
   position: number;
   created_at: string;
+}
+
+/** What the project list returns: a project plus its per-column tallies. */
+export interface ProjectSummary extends Project {
   counts: Counts;
 }
 
@@ -83,19 +88,33 @@ export interface TaskPatch {
   label?: Label | null;
 }
 
+export interface NewTask {
+  title: string;
+  description?: string;
+  label?: Label | null;
+  status?: Status;
+}
+
+export interface ProjectPatch {
+  name?: string;
+  description?: string;
+}
+
 export const api = {
   session: () => request<{ authenticated: boolean }>('GET', '/auth/me'),
   login: (password: string) =>
     request<{ authenticated: boolean }>('POST', '/auth/login', { password }),
   logout: () => request<{ authenticated: boolean }>('POST', '/auth/logout'),
 
-  listProjects: () => request<Project[]>('GET', '/projects'),
-  createProject: (name: string) => request<Project>('POST', '/projects', { name }),
-  renameProject: (id: string, name: string) => request<Project>('PATCH', `/projects/${id}`, { name }),
+  listProjects: () => request<ProjectSummary[]>('GET', '/projects'),
+  createProject: (name: string, description: string) =>
+    request<ProjectSummary>('POST', '/projects', { name, description }),
+  patchProject: (id: string, patch: ProjectPatch) =>
+    request<ProjectSummary>('PATCH', `/projects/${id}`, patch),
   deleteProject: (id: string) => request<void>('DELETE', `/projects/${id}`),
 
   board: (id: string) => request<BoardData>('GET', `/projects/${id}`),
-  createTask: (projectId: string, task: { title: string; description?: string; label?: Label | null; status?: Status }) =>
+  createTask: (projectId: string, task: NewTask) =>
     request<Task>('POST', `/projects/${projectId}/tasks`, task),
   patchTask: (id: string, patch: TaskPatch) => request<Task>('PATCH', `/tasks/${id}`, patch),
   moveTask: (id: string, status: Status, index: number) =>

@@ -1,4 +1,13 @@
-import type { Label, Project, Status, Task, TaskPatch } from './api';
+import type {
+  Label,
+  NewTask,
+  Project,
+  ProjectPatch,
+  ProjectSummary,
+  Status,
+  Task,
+  TaskPatch,
+} from './api';
 import { api } from './api';
 import { handleAuthError } from './session.svelte';
 
@@ -6,18 +15,32 @@ import { handleAuthError } from './session.svelte';
 const STEP = 1024;
 
 export const board = $state({
-  projects: [] as Project[],
+  projects: [] as ProjectSummary[],
   project: null as Project | null,
   tasks: [] as Task[],
   loading: false,
   error: '',
 });
 
+/** Which cards the board is currently showing. `null` means every label. */
+export const filter = $state({ label: null as Label | null });
+
 const byPosition = (a: Task, b: Task) =>
   a.position - b.position || a.created_at.localeCompare(b.created_at);
 
 export function tasksIn(status: Status): Task[] {
   return board.tasks.filter((task) => task.status === status).sort(byPosition);
+}
+
+/** What the column actually renders, once the label filter has had its say. */
+export function visibleIn(status: Status): Task[] {
+  const label = filter.label;
+  const tasks = tasksIn(status);
+  return label === null ? tasks : tasks.filter((task) => task.label === label);
+}
+
+export function setLabelFilter(label: Label | null) {
+  filter.label = filter.label === label ? null : label;
 }
 
 function fail(error: unknown) {
@@ -42,9 +65,12 @@ export async function loadProjects() {
   }
 }
 
-export async function createProject(name: string): Promise<Project | null> {
+export async function createProject(
+  name: string,
+  description: string,
+): Promise<ProjectSummary | null> {
   try {
-    const project = await api.createProject(name);
+    const project = await api.createProject(name, description);
     board.projects = [...board.projects, project];
     return project;
   } catch (error) {
@@ -53,12 +79,18 @@ export async function createProject(name: string): Promise<Project | null> {
   }
 }
 
-export async function renameProject(id: string, name: string) {
+export async function editProject(id: string, patch: ProjectPatch) {
   try {
-    const updated = await api.renameProject(id, name);
-    if (board.project?.id === id) board.project.name = updated.name;
+    const updated = await api.patchProject(id, patch);
+    if (board.project?.id === id) {
+      board.project.name = updated.name;
+      board.project.description = updated.description;
+    }
     const existing = board.projects.find((p) => p.id === id);
-    if (existing) existing.name = updated.name;
+    if (existing) {
+      existing.name = updated.name;
+      existing.description = updated.description;
+    }
   } catch (error) {
     fail(error);
   }
@@ -80,6 +112,7 @@ export async function openBoard(id: string, quiet = false) {
     board.loading = true;
     board.tasks = [];
     board.project = null;
+    filter.label = null;
   }
   try {
     const data = await api.board(id);
@@ -92,13 +125,16 @@ export async function openBoard(id: string, quiet = false) {
   }
 }
 
-export async function addTask(title: string, status: Status) {
+export async function addTask(input: NewTask): Promise<Task | null> {
   const projectId = board.project?.id;
-  if (!projectId) return;
+  if (!projectId) return null;
   try {
-    board.tasks = [...board.tasks, await api.createTask(projectId, { title, status })];
+    const task = await api.createTask(projectId, input);
+    board.tasks = [...board.tasks, task];
+    return task;
   } catch (error) {
     fail(error);
+    return null;
   }
 }
 
@@ -134,17 +170,26 @@ export async function removeTask(id: string) {
  * Applies the move locally first, mirroring the server's midpoint arithmetic.
  * If the server had to renumber the column instead, its answer will not match
  * the guess and we quietly resync.
+ *
+ * `index` counts the slots the user can see, so with a label filter on it has
+ * to be widened to an index over the whole column before it is sent.
  */
 export async function moveTask(id: string, status: Status, index: number) {
   const task = board.tasks.find((t) => t.id === id);
   if (!task) return;
 
-  const siblings = board.tasks
-    .filter((t) => t.status === status && t.id !== id)
-    .sort(byPosition);
+  const siblings = board.tasks.filter((t) => t.status === status && t.id !== id).sort(byPosition);
 
-  const previous = siblings[index - 1]?.position;
-  const next = siblings[index]?.position;
+  const label = filter.label;
+  let absolute = index;
+  if (label !== null) {
+    const shown = siblings.filter((t) => t.label === label);
+    const anchor = shown[index];
+    absolute = anchor ? siblings.indexOf(anchor) : siblings.length;
+  }
+
+  const previous = siblings[absolute - 1]?.position;
+  const next = siblings[absolute]?.position;
   const guess =
     previous === undefined && next === undefined
       ? STEP
@@ -159,7 +204,7 @@ export async function moveTask(id: string, status: Status, index: number) {
   task.position = guess;
 
   try {
-    const updated = await api.moveTask(id, status, index);
+    const updated = await api.moveTask(id, status, absolute);
     Object.assign(task, updated);
     if (Math.abs(updated.position - guess) > 0.5 && board.project) {
       await openBoard(board.project.id, true);

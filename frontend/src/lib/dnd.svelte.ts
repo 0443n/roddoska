@@ -79,11 +79,40 @@ export function draggable(node: HTMLElement, options: DraggableOptions) {
     drag.index = index;
   }
 
+  /** Scrolls `el` vertically if it has any travel left. */
+  function nudge(el: HTMLElement, delta: number): boolean {
+    const before = el.scrollTop;
+    el.scrollTop = before + delta;
+    return el.scrollTop !== before;
+  }
+
+  /**
+   * The column under the pointer gets first refusal. Only once its own list
+   * has bottomed out - or topped out - does the scroll pass to the page, so
+   * dragging past a tall column reaches its far end instead of skating over
+   * it to whatever is behind.
+   */
+  function scrollVertically(): void {
+    const under = document.elementFromPoint(drag.x, drag.y);
+    // Via the column rather than the list, so hovering the column header -
+    // which sits outside the scroller - still counts as "at the top".
+    const list = under?.closest('[data-column]')?.querySelector<HTMLElement>('[data-cards]');
+
+    if (list) {
+      const rect = list.getBoundingClientRect();
+      if (drag.y < rect.top + EDGE && nudge(list, -SCROLL_STEP)) return;
+      if (drag.y > rect.bottom - EDGE && nudge(list, SCROLL_STEP)) return;
+    }
+
+    // The shell itself does not scroll, but a pane around the board might.
+    if (drag.y < EDGE) scrollBy(0, -SCROLL_STEP);
+    else if (drag.y > innerHeight - EDGE) scrollBy(0, SCROLL_STEP);
+  }
+
   function autoScroll() {
     if (!dragging) return;
 
-    if (drag.y < EDGE) scrollBy(0, -SCROLL_STEP);
-    else if (drag.y > innerHeight - EDGE) scrollBy(0, SCROLL_STEP);
+    scrollVertically();
 
     const strip = document.querySelector<HTMLElement>('[data-board]');
     if (strip && strip.scrollWidth > strip.clientWidth) {

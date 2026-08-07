@@ -14,13 +14,20 @@ function stored(): ThemeChoice {
 
 export const theme = $state({ choice: stored() });
 
+/** Matches --bg in app.css: the colour the OS paints its own chrome with. */
+const BAR = { light: '#f4f2ed', dark: '#121110' } as const;
+
 export function resolved(): 'light' | 'dark' {
   if (theme.choice !== 'system') return theme.choice;
   return query.matches ? 'dark' : 'light';
 }
 
 function apply() {
-  document.documentElement.dataset.theme = resolved();
+  const value = resolved();
+  document.documentElement.dataset.theme = value;
+  // Keeps the status bar of an installed app in step with the chosen theme,
+  // rather than with the system one.
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BAR[value]);
 }
 
 export function setTheme(choice: ThemeChoice) {

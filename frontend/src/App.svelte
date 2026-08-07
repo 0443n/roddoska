@@ -5,11 +5,13 @@
   import Header from './components/Header.svelte';
   import Login from './components/Login.svelte';
   import ProjectsView from './components/ProjectsView.svelte';
+  import SettingsView from './components/SettingsView.svelte';
   import { board, dismissError, loadProjects, openBoard } from './lib/board.svelte';
-  import { projectIdOf, route } from './lib/router.svelte';
+  import { isSettings, projectIdOf, route } from './lib/router.svelte';
   import { refreshSession, session } from './lib/session.svelte';
 
   const projectId = $derived(projectIdOf(route.path));
+  const settings = $derived(isSettings(route.path));
 
   // Plain variable on purpose: a $state here would re-trigger the effect below.
   let loaded: string | null = null;
@@ -21,6 +23,9 @@
       loaded = null;
       return;
     }
+
+    // Settings sits on top of whatever was loaded, so leave the data alone.
+    if (settings) return;
 
     const id = projectId;
     const key = id ?? 'index';
@@ -39,7 +44,9 @@
 {:else}
   <Header />
   <main>
-    {#if projectId}
+    {#if settings}
+      <SettingsView />
+    {:else if projectId}
       <BoardView />
     {:else}
       <ProjectsView />
@@ -56,15 +63,22 @@
 
 <style>
   .boot {
-    min-height: 100dvh;
+    flex: 1;
   }
 
+  /* The one flexible row under the header. Everything inside it is either
+     fixed chrome or a pane that scrolls on its own. */
   main {
     position: relative;
     z-index: 1;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
     max-width: 1180px;
     margin: 0 auto;
-    padding: 18px 16px calc(48px + env(safe-area-inset-bottom));
+    padding: 14px 16px calc(12px + env(safe-area-inset-bottom));
   }
 
   .toast {

@@ -56,6 +56,7 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
+    flex: 0 0 auto;
     gap: 6px;
     padding: 10px 12px;
     border: 1px solid var(--line);
@@ -73,12 +74,14 @@
       transform 120ms ease;
   }
 
-  .card:hover {
-    border-color: var(--line-strong);
-  }
-
   .card:active {
     cursor: grabbing;
+  }
+
+  @media (hover: hover) {
+    .card:hover {
+      border-color: var(--line-strong);
+    }
   }
 
   /* Hidden rather than unmounted: removing this node from the DOM would
