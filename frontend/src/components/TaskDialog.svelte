@@ -281,9 +281,13 @@
   }
 
   @media (max-width: 560px) {
+    /* A sheet on the bottom edge. `max-width` has to be overridden too: the UA
+       stylesheet caps a dialog at calc(100% - 36px), which would leave the
+       sheet floating 18px in from each side with its bottom corners cut off. */
     dialog {
       margin: auto auto 0;
       width: 100vw;
+      max-width: 100vw;
       border-radius: 12px 12px 0 0;
       border-bottom: none;
     }
