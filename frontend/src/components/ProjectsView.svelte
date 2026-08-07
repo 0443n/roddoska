@@ -2,6 +2,7 @@
   import type { ProjectSummary } from '../lib/api';
   import { STATUSES, STATUS_NAMES } from '../lib/api';
   import { board, deleteProject } from '../lib/board.svelte';
+  import { Plus, Search, Trash2, X } from '../lib/icons';
   import { navigate } from '../lib/router.svelte';
   import ProjectDialog from './ProjectDialog.svelte';
 
@@ -28,18 +29,18 @@
 <div class="head">
   <h1>Projects</h1>
   <span class="mono tally">{board.projects.length}</span>
-  <button class="icon-btn create" aria-label="New project" title="New project" onclick={() => (creating = true)}>
-    <svg viewBox="0 0 20 20" aria-hidden="true">
-      <path d="M10 4.5v11M4.5 10h11" />
-    </svg>
+  <button
+    class="icon-btn create"
+    aria-label="New project"
+    title="New project"
+    onclick={() => (creating = true)}
+  >
+    <Plus size={19} />
   </button>
 </div>
 
 <div class="search">
-  <svg class="glass" viewBox="0 0 16 16" aria-hidden="true">
-    <circle cx="7.1" cy="7.1" r="4.4" />
-    <path d="M10.4 10.4L13.6 13.6" />
-  </svg>
+  <span class="glass" aria-hidden="true"><Search size={15} /></span>
   <input
     class="field"
     type="search"
@@ -48,7 +49,9 @@
     aria-label="Search projects"
   />
   {#if query}
-    <button class="clear" aria-label="Clear search" onclick={() => (query = '')}>&times;</button>
+    <button class="clear" aria-label="Clear search" onclick={() => (query = '')}>
+      <X size={15} />
+    </button>
   {/if}
 </div>
 
@@ -77,11 +80,12 @@
           </span>
         </a>
         <button
-          class="btn btn-ghost btn-danger remove"
+          class="icon-btn remove"
           aria-label="Delete {project.name}"
+          title="Delete {project.name}"
           onclick={() => remove(project)}
         >
-          &times;
+          <Trash2 size={16} />
         </button>
       </li>
     {/each}
@@ -118,10 +122,6 @@
     color: var(--accent);
   }
 
-  .create svg {
-    stroke-width: 1.8;
-  }
-
   .search {
     position: relative;
     flex: 0 0 auto;
@@ -144,13 +144,9 @@
     position: absolute;
     left: 11px;
     top: 50%;
-    width: 15px;
-    height: 15px;
+    display: grid;
     transform: translateY(-50%);
-    fill: none;
-    stroke: var(--ink-faint);
-    stroke-width: 1.5;
-    stroke-linecap: round;
+    color: var(--ink-faint);
     pointer-events: none;
   }
 
@@ -158,6 +154,8 @@
     position: absolute;
     right: 4px;
     top: 50%;
+    display: grid;
+    place-items: center;
     transform: translateY(-50%);
     width: 30px;
     height: 30px;
@@ -165,8 +163,6 @@
     border-radius: 4px;
     background: none;
     color: var(--ink-faint);
-    font-size: 18px;
-    line-height: 1;
     cursor: pointer;
   }
 
@@ -258,9 +254,7 @@
   .remove {
     align-self: center;
     margin-right: 8px;
-    min-width: 32px;
-    font-size: 18px;
-    line-height: 1;
+    color: var(--ink-faint);
   }
 
   @media (hover: hover) {
@@ -270,6 +264,12 @@
 
     .clear:hover {
       color: var(--ink);
+    }
+
+    .remove:hover {
+      border-color: var(--line);
+      background: var(--bg);
+      color: var(--danger);
     }
   }
 

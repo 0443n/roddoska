@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Settings } from '../lib/icons';
   import { isSettings, navigate, route } from '../lib/router.svelte';
 
   const here = $derived(isSettings(route.path));
@@ -14,12 +15,7 @@
       aria-current={here ? 'page' : undefined}
       onclick={() => navigate('/settings')}
     >
-      <svg viewBox="0 0 20 20" aria-hidden="true">
-        <circle cx="10" cy="10" r="2.6" />
-        <path
-          d="M10 2.2l1 1.9 2.1-.4.7 2 1.9 1-1 1.9 1 1.9-1.9 1-.7 2-2.1-.4-1 1.9-1-1.9-2.1.4-.7-2-1.9-1 1-1.9-1-1.9 1.9-1 .7-2 2.1.4z"
-        />
-      </svg>
+      <Settings />
     </button>
   </div>
 </header>

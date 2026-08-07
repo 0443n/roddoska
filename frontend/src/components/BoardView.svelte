@@ -3,6 +3,7 @@
   import { LABELS, STATUSES, STATUS_NAMES } from '../lib/api';
   import { board, filter, setLabelFilter, visibleIn } from '../lib/board.svelte';
   import { drag } from '../lib/dnd.svelte';
+  import { Funnel, Plus, X } from '../lib/icons';
   import { navigate } from '../lib/router.svelte';
   import BackButton from './BackButton.svelte';
   import Card from './Card.svelte';
@@ -60,15 +61,13 @@
   </h1>
 
   <button class="btn btn-primary create" onclick={() => (creating = true)}>
-    <svg viewBox="0 0 20 20" aria-hidden="true">
-      <path d="M10 4.8v10.4M4.8 10h10.4" />
-    </svg>
+    <Plus size={16} strokeWidth={2} />
     <span>Create</span>
   </button>
 </div>
 
 <div class="filters" role="group" aria-label="Filter by label">
-  <span class="mono legend">Label</span>
+  <span class="legend" aria-hidden="true"><Funnel size={14} /></span>
   {#each LABELS as label (label)}
     <button
       class="chip chip-{label}"
@@ -80,7 +79,14 @@
     </button>
   {/each}
   {#if filter.label}
-    <button class="mono reset" onclick={() => setLabelFilter(null)}>Clear</button>
+    <button
+      class="reset"
+      aria-label="Clear the label filter"
+      title="Clear the label filter"
+      onclick={() => setLabelFilter(null)}
+    >
+      <X size={15} />
+    </button>
   {/if}
 </div>
 
@@ -166,15 +172,8 @@
 
   .create {
     flex: 0 0 auto;
-  }
-
-  .create svg {
-    width: 15px;
-    height: 15px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.9;
-    stroke-linecap: round;
+    gap: 5px;
+    padding-left: 10px;
   }
 
   .filters {
@@ -187,6 +186,7 @@
   }
 
   .legend {
+    display: grid;
     margin-right: 2px;
     color: var(--ink-faint);
   }
@@ -208,8 +208,12 @@
   }
 
   .reset {
-    padding: 0 6px;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
     border: none;
+    border-radius: 4px;
     background: none;
     color: var(--ink-faint);
     cursor: pointer;

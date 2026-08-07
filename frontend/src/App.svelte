@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { setLucideProps } from '@lucide/svelte';
   import { onMount } from 'svelte';
 
   import BoardView from './components/BoardView.svelte';
@@ -9,6 +10,10 @@
   import { board, dismissError, loadProjects, openBoard } from './lib/board.svelte';
   import { isSettings, projectIdOf, route } from './lib/router.svelte';
   import { refreshSession, session } from './lib/session.svelte';
+
+  // One place decides how every icon is drawn. Lucide's own default is 24px at
+  // stroke 2, which is heavier than the rest of this interface.
+  setLucideProps({ size: 17, strokeWidth: 1.75 });
 
   const projectId = $derived(projectIdOf(route.path));
   const settings = $derived(isSettings(route.path));
