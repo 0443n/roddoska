@@ -111,9 +111,12 @@
   }
 
   @media (max-width: 560px) {
+    /* See TaskDialog: the UA cap on dialog width has to go too, or the sheet
+       floats in from the edges. */
     dialog {
       margin: auto auto 0;
       width: 100vw;
+      max-width: 100vw;
       border-radius: 12px 12px 0 0;
       border-bottom: none;
     }
