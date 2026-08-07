@@ -1,0 +1,8 @@
+**/node_modules
+**/dist
+**/target
+.git
+.env
+*.log
+README.md
+docker-compose.yml

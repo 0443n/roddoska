@@ -1,0 +1,34 @@
+# Optional. `docker run` alone is enough - see the README.
+# This file is here for the case where you would rather run Postgres yourself.
+services:
+  roddoska:
+    image: ghcr.io/0443n/roddoska:latest
+    # build: .
+    restart: unless-stopped
+    ports:
+      - '8080:8080'
+    environment:
+      RODD_PASSWORD: ${RODD_PASSWORD:?set RODD_PASSWORD in .env}
+      DATABASE_URL: postgres://roddoska:roddoska@db:5432/roddoska
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:18-trixie
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: roddoska
+      POSTGRES_PASSWORD: roddoska
+      POSTGRES_DB: roddoska
+    volumes:
+      # Postgres 18 wants the whole directory, not the legacy .../data path.
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U roddoska']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

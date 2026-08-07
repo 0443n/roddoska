@@ -1,0 +1,39 @@
+[package]
+name = "roddoska"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Minimal self-hosted kanban"
+license = "MIT"
+
+[dependencies]
+axum = "0.8.9"
+tokio = { version = "1.53", features = ["rt-multi-thread", "macros", "signal", "net", "time"] }
+tower-http = { version = "0.7", features = ["fs", "compression-gzip", "trace"] }
+sqlx = { version = "0.9", default-features = false, features = [
+    "runtime-tokio",
+    "tls-rustls-ring",
+    "postgres",
+    "uuid",
+    "time",
+    "migrate",
+    "macros",
+    "derive",
+] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v4", "serde"] }
+time = { version = "0.3", features = ["serde-well-known"] }
+hmac = "0.12"
+sha2 = "0.10"
+subtle = "2.6"
+base64 = "0.22"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "abort"
