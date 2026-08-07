@@ -23,10 +23,16 @@ pub async fn not_found() -> AppError {
 }
 
 fn trimmed(value: &str, max: usize, field: &str) -> Result<String, AppError> {
-    let value = value.trim();
+    let value = trimmed_or_empty(value, max, field)?;
     if value.is_empty() {
         return Err(AppError::BadRequest(format!("{field} must not be empty")));
     }
+    Ok(value)
+}
+
+/// Same length check, but for the fields where blank is a legitimate value.
+fn trimmed_or_empty(value: &str, max: usize, field: &str) -> Result<String, AppError> {
+    let value = value.trim();
     if value.chars().count() > max {
         return Err(AppError::BadRequest(format!(
             "{field} is too long (max {max} characters)"
@@ -49,7 +55,7 @@ where
 pub async fn list_projects(State(state): State<AppState>) -> Result<Json<Vec<ProjectDto>>, AppError> {
     let rows: Vec<ProjectRow> = sqlx::query_as(
         r#"
-        select p.id, p.name, p.position, p.created_at,
+        select p.id, p.name, p.description, p.position, p.created_at,
                count(t.id) filter (where t.status = 'backlog') as backlog,
                count(t.id) filter (where t.status = 'todo')    as todo,
                count(t.id) filter (where t.status = 'doing')   as doing,
@@ -67,24 +73,27 @@ pub async fn list_projects(State(state): State<AppState>) -> Result<Json<Vec<Pro
 }
 
 #[derive(Deserialize)]
-pub struct ProjectInput {
+pub struct NewProject {
     pub name: String,
+    #[serde(default)]
+    pub description: String,
 }
 
 pub async fn create_project(
     State(state): State<AppState>,
-    Json(body): Json<ProjectInput>,
+    Json(body): Json<NewProject>,
 ) -> Result<(StatusCode, Json<ProjectDto>), AppError> {
     // The zero counts are spelled out so this response has the same shape as
     // the one from `list_projects` - the client keeps whichever it received.
     let row: ProjectRow = sqlx::query_as(
-        "insert into projects (name, position)
-         values ($1, (select coalesce(max(position), 0) + $2 from projects))
-         returning id, name, position, created_at,
+        "insert into projects (name, description, position)
+         values ($1, $2, (select coalesce(max(position), 0) + $3 from projects))
+         returning id, name, description, position, created_at,
                    0::bigint as backlog, 0::bigint as todo,
                    0::bigint as doing,   0::bigint as done",
     )
     .bind(trimmed(&body.name, 120, "name")?)
+    .bind(trimmed_or_empty(&body.description, 2000, "description")?)
     .bind(POSITION_STEP)
     .fetch_one(&state.db)
     .await?;
@@ -96,12 +105,13 @@ pub async fn get_board(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
 ) -> Result<Json<Board>, AppError> {
-    let project: Project =
-        sqlx::query_as("select id, name, position, created_at from projects where id = $1")
-            .bind(id)
-            .fetch_optional(&state.db)
-            .await?
-            .ok_or(AppError::NotFound)?;
+    let project: Project = sqlx::query_as(
+        "select id, name, description, position, created_at from projects where id = $1",
+    )
+    .bind(id)
+    .fetch_optional(&state.db)
+    .await?
+    .ok_or(AppError::NotFound)?;
 
     let tasks: Vec<Task> =
         sqlx::query_as("select * from tasks where project_id = $1 order by position, created_at")
@@ -112,27 +122,50 @@ pub async fn get_board(
     Ok(Json(Board { project, tasks }))
 }
 
+#[derive(Deserialize)]
+pub struct ProjectPatch {
+    #[serde(default)]
+    pub name: Option<String>,
+    #[serde(default)]
+    pub description: Option<String>,
+}
+
 pub async fn update_project(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
-    Json(body): Json<ProjectInput>,
+    Json(body): Json<ProjectPatch>,
 ) -> Result<Json<ProjectDto>, AppError> {
+    let name = body
+        .name
+        .as_deref()
+        .map(|n| trimmed(n, 120, "name"))
+        .transpose()?;
+    let description = body
+        .description
+        .as_deref()
+        .map(|d| trimmed_or_empty(d, 2000, "description"))
+        .transpose()?;
+
     sqlx::query_as::<_, ProjectRow>(
         "with updated as (
-             update projects set name = $2 where id = $1
-             returning id, name, position, created_at
+             update projects
+             set name        = coalesce($2, name),
+                 description = coalesce($3, description)
+             where id = $1
+             returning id, name, description, position, created_at
          )
-         select u.id, u.name, u.position, u.created_at,
+         select u.id, u.name, u.description, u.position, u.created_at,
                 count(t.id) filter (where t.status = 'backlog') as backlog,
                 count(t.id) filter (where t.status = 'todo')    as todo,
                 count(t.id) filter (where t.status = 'doing')   as doing,
                 count(t.id) filter (where t.status = 'done')    as done
          from updated u
          left join tasks t on t.project_id = u.id
-         group by u.id, u.name, u.position, u.created_at",
+         group by u.id, u.name, u.description, u.position, u.created_at",
     )
     .bind(id)
-    .bind(trimmed(&body.name, 120, "name")?)
+    .bind(name)
+    .bind(description)
     .fetch_optional(&state.db)
     .await?
     .map(|row| Json(row.into()))
