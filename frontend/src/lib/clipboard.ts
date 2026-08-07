@@ -1,7 +1,7 @@
 import type { Task } from './api';
 
 /**
- * A card as plain text, in the shape an assistant reads best: the label as a
+ * A task as plain text, in the shape an assistant reads best: the label as a
  * prefix on the title, then the body.
  *
  *     bug: Sessions expire an hour early

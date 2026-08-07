@@ -3,15 +3,15 @@
 Inspired by [@milanjrodd](https://github.com/milanjrodd), whose handle gave this
 half its name: rodd + doska (доска, "board").
 
-A minimal self-hosted kanban board. Projects, cards, four fixed columns, one
-label per card. One password, one container.
+A minimal self-hosted kanban board. Projects, tasks, four fixed columns, one
+label per task. One password, one container.
 
 Rust (axum 0.8, sqlx 0.9) on PostgreSQL 18, with a Svelte 5 frontend built by
 Bun: 29 KB of gzipped JS including its Lucide icons, mobile-first,
 light/dark/system themes. It installs to a home screen and runs as a fixed app
 shell, no page scroll and no pinch zoom.
 
-![A board with cards spread across the four columns, light theme](docs/board-light.png)
+![A board with tasks spread across the four columns, light theme](docs/board-light.png)
 
 <p align="center">
   <img src="docs/board-dark.png" width="74%" alt="The same board in the dark theme" />
@@ -64,20 +64,20 @@ One password, hashed and compared in constant time. A session is a stateless
 from a per-install secret plus the password, so changing `RODD_PASSWORD` logs
 everyone out.
 
-Cards carry a sparse float position, so a drag rewrites one row. When two
+Tasks carry a sparse float position, so a drag rewrites one row. When two
 neighbours get too close to halve again, the server renumbers that column and
 the client resyncs.
 
 Dragging runs on pointer events rather than HTML5 drag-and-drop, which never
 fires on touch. A 220 ms hold starts a touch drag so ordinary scrolling still
-works, and pulling a card to the screen edge pages between columns. Every drag
-has an equivalent in the card dialog.
+works, and pulling a task to the screen edge pages between columns. Every drag
+has an equivalent in the task dialog.
 
 Each column scrolls inside itself while the header, the project name and the
 tabs stay put. During a drag the column under the pointer gets first refusal on
 that scroll, so a tall column reaches its own end before anything else moves.
 
-The label filter is a view, not a query: it hides cards client-side, and a drop
+The label filter is a view, not a query: it hides tasks client-side, and a drop
 made while it is on is widened from the visible slot back to an index over the
 whole column before it reaches the server.
 
