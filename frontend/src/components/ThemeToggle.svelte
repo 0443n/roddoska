@@ -2,14 +2,17 @@
   import type { ThemeChoice } from '../lib/theme.svelte';
   import { setTheme, theme } from '../lib/theme.svelte';
 
-  const choices: { id: ThemeChoice; label: string }[] = [
-    { id: 'system', label: 'System theme' },
-    { id: 'light', label: 'Light theme' },
-    { id: 'dark', label: 'Dark theme' },
+  /** The settings page has room to name the options; the login card does not. */
+  let { labels = false }: { labels?: boolean } = $props();
+
+  const choices: { id: ThemeChoice; name: string; label: string }[] = [
+    { id: 'system', name: 'System', label: 'System theme' },
+    { id: 'light', name: 'Light', label: 'Light theme' },
+    { id: 'dark', name: 'Dark', label: 'Dark theme' },
   ];
 </script>
 
-<div class="toggle" role="group" aria-label="Theme">
+<div class="toggle" class:labelled={labels} role="group" aria-label="Theme">
   {#each choices as choice (choice.id)}
     <button
       class:on={theme.choice === choice.id}
@@ -33,6 +36,8 @@
           <path d="M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8a5.6 5.6 0 1 0 6.8 6.8z" />
         </svg>
       {/if}
+
+      {#if labels}<span class="name">{choice.name}</span>{/if}
     </button>
   {/each}
 </div>
@@ -62,13 +67,31 @@
       color 120ms ease;
   }
 
-  button:hover {
-    color: var(--ink-muted);
+  .labelled button {
+    grid-auto-flow: column;
+    gap: 7px;
+    width: auto;
+    height: 32px;
+    padding: 0 12px;
+  }
+
+  .name {
+    font-size: 13.5px;
   }
 
   button.on {
     background: var(--raised);
     color: var(--accent);
+  }
+
+  @media (hover: hover) {
+    button:hover {
+      color: var(--ink-muted);
+    }
+
+    button.on:hover {
+      color: var(--accent);
+    }
   }
 
   svg {

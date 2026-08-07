@@ -3,7 +3,6 @@
   import { STATUS_NAMES } from '../lib/api';
   import { drag } from '../lib/dnd.svelte';
   import Card from './Card.svelte';
-  import Composer from './Composer.svelte';
 
   let {
     status,
@@ -52,8 +51,6 @@
       <p class="empty mono">No cards</p>
     {/if}
   </div>
-
-  <Composer {status} />
 </section>
 
 <style>
@@ -62,7 +59,8 @@
     flex-direction: column;
     gap: 8px;
     min-width: 0;
-    padding: 10px;
+    height: 100%;
+    padding: 10px 10px 4px;
     border: 1px solid var(--line);
     border-top: 2px solid var(--hue);
     border-radius: var(--radius);
@@ -79,6 +77,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    flex: 0 0 auto;
     padding: 2px 2px 4px;
   }
 
@@ -91,14 +90,23 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* The scrolling part. `contain` keeps a flick at the end of the list from
+     rubber-banding the whole shell behind it. */
   .cards {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    min-height: 12px;
+    flex: 1;
+    min-height: 0;
+    padding-bottom: 6px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
   }
 
   .slot {
+    flex: 0 0 auto;
     border: 1px dashed var(--hue);
     border-radius: var(--radius);
     background: color-mix(in srgb, var(--hue) 8%, transparent);

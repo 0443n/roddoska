@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="roddoska">
+  <rect width="512" height="512" rx="112" fill="#1b1a17" />
+  <rect x="104" y="128" width="88" height="256" rx="20" fill="#c2410c" />
+  <rect x="212" y="128" width="88" height="176" rx="20" fill="#f4f2ed" fill-opacity="0.86" />
+  <rect x="320" y="128" width="88" height="112" rx="20" fill="#f4f2ed" fill-opacity="0.42" />
+</svg>

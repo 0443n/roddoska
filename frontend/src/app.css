@@ -79,12 +79,18 @@
 }
 
 html {
+  height: 100%;
   -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 
+/* An app shell, not a document: the page itself never scrolls, the panes
+   inside it do. That keeps the header and the column tabs put, and stops the
+   mobile browser chrome from sliding around under a drag. */
 body {
   margin: 0;
-  min-height: 100dvh;
+  height: 100%;
+  overflow: hidden;
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-ui);
@@ -92,7 +98,26 @@ body {
   line-height: 1.5;
   font-synthesis-weight: none;
   -webkit-font-smoothing: antialiased;
-  overscroll-behavior-y: none;
+  overscroll-behavior: none;
+  /* Chrome is not text to be selected; the fields below opt back in. */
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+/* Every pane that scrolls does so on its own, without rubber-banding the
+   shell behind it. */
+.scroller {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* A whisper of paper grain, so flat panels do not read as pure CSS boxes. */
@@ -119,6 +144,22 @@ textarea,
 select {
   font: inherit;
   color: inherit;
+}
+
+/* `manipulation` drops the double-tap-to-zoom wait, which is what made the
+   first tap on a button look like it had been swallowed. */
+button,
+a,
+label,
+select,
+[role='button'] {
+  touch-action: manipulation;
+}
+
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 :focus-visible {
@@ -159,11 +200,6 @@ select {
     border-color 120ms ease;
 }
 
-.btn:hover {
-  background: var(--raised);
-  border-color: var(--line-strong);
-}
-
 .btn:active {
   transform: translateY(1px);
 }
@@ -174,22 +210,10 @@ select {
   color: var(--accent-ink);
 }
 
-.btn-primary:hover {
-  background: var(--accent);
-  border-color: var(--accent);
-  filter: brightness(1.08);
-}
-
 .btn-ghost {
   border-color: transparent;
   background: transparent;
   color: var(--ink-muted);
-}
-
-.btn-ghost:hover {
-  background: var(--surface);
-  border-color: var(--line);
-  color: var(--ink);
 }
 
 .btn-danger {
@@ -199,6 +223,83 @@ select {
 .btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+/* Hover states only where a pointer can actually hover. On touch the browser
+   emulates them on first tap, which is the other half of the "two taps to do
+   anything" problem. */
+@media (hover: hover) {
+  .btn:hover {
+    background: var(--raised);
+    border-color: var(--line-strong);
+  }
+
+  .btn-primary:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    filter: brightness(1.08);
+  }
+
+  .btn-ghost:hover {
+    background: var(--surface);
+    border-color: var(--line);
+    color: var(--ink);
+  }
+
+  .btn:disabled:hover {
+    background: var(--surface);
+    border-color: var(--line);
+  }
+
+  .btn-primary:disabled:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    filter: none;
+  }
+
+  .icon-btn:hover {
+    background: var(--surface);
+    border-color: var(--line);
+    color: var(--ink);
+  }
+}
+
+/* A square tap target holding nothing but a glyph. */
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.icon-btn:active {
+  transform: translateY(1px);
+}
+
+.icon-btn.on {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--accent);
+}
+
+.icon-btn svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .field {

@@ -41,7 +41,9 @@
     display: grid;
     place-items: center;
     gap: 18px;
-    min-height: 100dvh;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
     padding: 24px;
     position: relative;
     z-index: 1;

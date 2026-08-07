@@ -1,23 +1,33 @@
 <script lang="ts">
-  import { navigate } from '../lib/router.svelte';
-  import { logout } from '../lib/session.svelte';
-  import ThemeToggle from './ThemeToggle.svelte';
+  import { isSettings, navigate, route } from '../lib/router.svelte';
+
+  const here = $derived(isSettings(route.path));
 </script>
 
 <header>
   <div class="inner">
     <button class="brand mono" onclick={() => navigate('/')}>roddoska</button>
-    <div class="tools">
-      <ThemeToggle />
-      <button class="btn btn-ghost" onclick={logout}>Sign out</button>
-    </div>
+    <button
+      class="icon-btn"
+      class:on={here}
+      aria-label="Settings"
+      aria-current={here ? 'page' : undefined}
+      onclick={() => navigate('/settings')}
+    >
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <circle cx="10" cy="10" r="2.6" />
+        <path
+          d="M10 2.2l1 1.9 2.1-.4.7 2 1.9 1-1 1.9 1 1.9-1.9 1-.7 2-2.1-.4-1 1.9-1-1.9-2.1.4-.7-2-1.9-1 1-1.9-1-1.9 1.9-1 .7-2 2.1.4z"
+        />
+      </svg>
+    </button>
   </div>
 </header>
 
 <style>
   header {
-    position: sticky;
-    top: 0;
+    flex: 0 0 auto;
+    position: relative;
     z-index: 40;
     border-bottom: 1px solid var(--line);
     background: color-mix(in srgb, var(--bg) 88%, transparent);
@@ -32,7 +42,7 @@
     gap: 12px;
     max-width: 1180px;
     margin: 0 auto;
-    padding: 9px 16px;
+    padding: 7px 12px 7px 16px;
   }
 
   .brand {
@@ -54,11 +64,5 @@
     border-radius: 2px;
     background: var(--accent);
     vertical-align: 1px;
-  }
-
-  .tools {
-    display: flex;
-    align-items: center;
-    gap: 8px;
   }
 </style>

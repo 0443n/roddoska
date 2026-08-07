@@ -3,25 +3,40 @@
 
   import type { Label, Status, Task } from '../lib/api';
   import { LABELS, STATUSES, STATUS_NAMES } from '../lib/api';
-  import { editTask, moveTask, removeTask } from '../lib/board.svelte';
+  import { addTask, editTask, moveTask, removeTask } from '../lib/board.svelte';
+  import { copyText, taskToText } from '../lib/clipboard';
 
-  let { task, onclose }: { task: Task; onclose: () => void } = $props();
+  /** `null` opens the dialog on a card that does not exist yet. */
+  let { task, onclose }: { task: Task | null; onclose: () => void } = $props();
 
   /** Larger than any column, so the server clamps it to "last". */
   const END = 1_000_000_000;
 
   let node = $state<HTMLDialogElement | null>(null);
   // Deliberate snapshot: the textareas own their text until it is flushed back.
-  let title = $state(untrack(() => task.title));
-  let description = $state(untrack(() => task.description));
+  let title = $state(untrack(() => task?.title ?? ''));
+  let description = $state(untrack(() => task?.description ?? ''));
+  // Only consulted while drafting; an existing card is the source of its own.
+  let draftLabel = $state<Label | null>('bug');
+  let draftStatus = $state<Status>('backlog');
+  let busy = $state(false);
+  let copied = $state(false);
+  let copyTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const drafting = $derived(task === null);
+  const label = $derived(task ? task.label : draftLabel);
+  const status = $derived(task ? task.status : draftStatus);
 
   $effect(() => {
     node?.showModal();
   });
 
+  $effect(() => () => clearTimeout(copyTimer));
+
   async function flush() {
     const nextTitle = title.trim();
     const nextDescription = description.trim();
+    if (!task) return;
     if (!nextTitle) {
       title = task.title;
       return;
@@ -35,16 +50,48 @@
     onclose();
   }
 
-  function toggleLabel(label: Label) {
-    editTask(task.id, { label: task.label === label ? null : label });
+  async function create() {
+    const value = title.trim();
+    if (!value || busy) return;
+    busy = true;
+    const created = await addTask({
+      title: value,
+      description: description.trim(),
+      label: draftLabel,
+      status: draftStatus,
+    });
+    busy = false;
+    if (created) onclose();
   }
 
-  function setStatus(status: Status) {
-    if (status !== task.status) moveTask(task.id, status, END);
+  function toggleLabel(next: Label) {
+    const value = label === next ? null : next;
+    if (task) editTask(task.id, { label: value });
+    else draftLabel = value;
+  }
+
+  function setStatus(next: Status) {
+    if (!task) {
+      draftStatus = next;
+      return;
+    }
+    if (next !== task.status) moveTask(task.id, next, END);
+  }
+
+  async function copy() {
+    if (!task) return;
+    // The typed-but-unsaved text is what the user is looking at, so copy that.
+    const ok = await copyText(
+      taskToText({ ...task, title: title.trim() || task.title, description: description.trim() }),
+    );
+    if (!ok) return;
+    copied = true;
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => (copied = false), 1600);
   }
 
   async function destroy() {
-    if (!confirm(`Delete "${task.title}"?`)) return;
+    if (!task || !confirm(`Delete "${task.title}"?`)) return;
     await removeTask(task.id);
     onclose();
   }
@@ -54,11 +101,20 @@
   bind:this={node}
   onclose={onclose}
   onclick={(event) => {
-    if (event.target === node) close();
+    if (event.target !== node) return;
+    if (drafting) onclose();
+    else close();
   }}
 >
   <div class="body">
-    <textarea class="field title" bind:value={title} rows="2" placeholder="Title"></textarea>
+    <!-- svelte-ignore a11y_autofocus -->
+    <textarea
+      class="field title"
+      bind:value={title}
+      rows="2"
+      placeholder="Title"
+      autofocus={drafting}
+    ></textarea>
 
     <textarea
       class="field"
@@ -70,14 +126,14 @@
     <div class="row">
       <span class="mono legend">Label</span>
       <div class="options">
-        {#each LABELS as label (label)}
+        {#each LABELS as option (option)}
           <button
-            class="chip chip-{label}"
-            class:off={task.label !== label}
-            aria-pressed={task.label === label}
-            onclick={() => toggleLabel(label)}
+            class="chip chip-{option}"
+            class:off={label !== option}
+            aria-pressed={label === option}
+            onclick={() => toggleLabel(option)}
           >
-            {label}
+            {option}
           </button>
         {/each}
       </div>
@@ -86,23 +142,35 @@
     <div class="row">
       <span class="mono legend">Column</span>
       <div class="options">
-        {#each STATUSES as status (status)}
+        {#each STATUSES as option (option)}
           <button
             class="pill mono"
-            class:on={task.status === status}
-            style="--hue: var(--hue-{status})"
-            aria-pressed={task.status === status}
-            onclick={() => setStatus(status)}
+            class:on={status === option}
+            style="--hue: var(--hue-{option})"
+            aria-pressed={status === option}
+            onclick={() => setStatus(option)}
           >
-            {STATUS_NAMES[status]}
+            {STATUS_NAMES[option]}
           </button>
         {/each}
       </div>
     </div>
 
     <footer>
-      <button class="btn btn-ghost btn-danger" onclick={destroy}>Delete</button>
-      <button class="btn btn-primary" onclick={close}>Done</button>
+      {#if drafting}
+        <button class="btn btn-ghost" onclick={onclose}>Cancel</button>
+        <div class="spacer"></div>
+        <button class="btn btn-primary" disabled={busy || !title.trim()} onclick={create}>
+          Create
+        </button>
+      {:else}
+        <button class="btn btn-ghost btn-danger" onclick={destroy}>Delete</button>
+        <div class="spacer"></div>
+        <button class="btn" onclick={copy} title="Copy as text">
+          {copied ? 'Copied' : 'Copy'}
+        </button>
+        <button class="btn btn-primary" onclick={close}>Done</button>
+      {/if}
     </footer>
   </div>
 </dialog>
@@ -165,11 +233,6 @@
     color: var(--ink-faint);
   }
 
-  .chip.off:hover {
-    border-color: var(--line-strong);
-    color: var(--ink-muted);
-  }
-
   .pill {
     min-height: 32px;
     padding: 0 12px;
@@ -183,22 +246,33 @@
       color 120ms ease;
   }
 
-  .pill:hover {
-    border-color: var(--line-strong);
-    color: var(--ink);
-  }
-
   .pill.on {
     border-color: var(--hue);
     color: var(--ink);
     box-shadow: inset 0 -2px 0 var(--hue);
   }
 
+  @media (hover: hover) {
+    .chip.off:hover {
+      border-color: var(--line-strong);
+      color: var(--ink-muted);
+    }
+
+    .pill:hover {
+      border-color: var(--line-strong);
+      color: var(--ink);
+    }
+  }
+
   footer {
     display: flex;
-    justify-content: space-between;
+    align-items: center;
     gap: 8px;
     padding-top: 2px;
+  }
+
+  .spacer {
+    flex: 1;
   }
 
   @media (max-width: 560px) {
@@ -209,7 +283,11 @@
       border-bottom: none;
     }
 
+    /* A sheet taller than the phone scrolls rather than losing its footer. */
     .body {
+      max-height: 92dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
       padding-bottom: calc(16px + env(safe-area-inset-bottom));
     }
   }
