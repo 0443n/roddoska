@@ -7,7 +7,9 @@ A minimal self-hosted kanban board. Projects, cards, four fixed columns, one
 label per card. One password, one container.
 
 Rust (axum 0.8, sqlx 0.9) on PostgreSQL 18, with a Svelte 5 frontend built by
-Bun: 23 KB of gzipped JS, mobile-first, light/dark/system themes.
+Bun: 25 KB of gzipped JS, mobile-first, light/dark/system themes. It installs
+to a home screen and runs as a fixed app shell, no page scroll and no pinch
+zoom.
 
 ![A board with cards spread across the four columns, light theme](docs/board-light.png)
 
@@ -23,7 +25,7 @@ docker run -d --name roddoska \
   -p 8080:8080 \
   -e RODD_PASSWORD='choose-a-real-password' \
   -v roddoska-data:/var/lib/postgresql \
-  ghcr.io/0443n/roddoska:latest
+  ghcr.io/milanjrodd/roddoska:latest
 ```
 
 Open <http://localhost:8080> and enter the password. That is the whole install.
@@ -31,8 +33,8 @@ Open <http://localhost:8080> and enter the password. That is the whole install.
 Until the image is published, build it yourself for an identical result:
 
 ```sh
-git clone https://github.com/0443n/roddoska && cd roddoska
-docker build -t ghcr.io/0443n/roddoska:latest .
+git clone https://github.com/milanjrodd/roddoska && cd roddoska
+docker build -t ghcr.io/milanjrodd/roddoska:latest .
 ```
 
 ## Configuration
@@ -71,6 +73,14 @@ fires on touch. A 220 ms hold starts a touch drag so ordinary scrolling still
 works, and pulling a card to the screen edge pages between columns. Every drag
 has an equivalent in the card dialog.
 
+Each column scrolls inside itself while the header, the project name and the
+tabs stay put. During a drag the column under the pointer gets first refusal on
+that scroll, so a tall column reaches its own end before anything else moves.
+
+The label filter is a view, not a query: it hides cards client-side, and a drop
+made while it is on is widened from the visible slot back to an index over the
+whole column before it reaches the server.
+
 ## Development
 
 Needs Bun, a Rust toolchain and a Postgres you can write to.
@@ -102,9 +112,9 @@ POST   /api/auth/logout
 GET    /api/auth/me
 
 GET    /api/projects            list with per-column counts
-POST   /api/projects            {name}
+POST   /api/projects            {name, description?}
 GET    /api/projects/:id        project + all its tasks
-PATCH  /api/projects/:id        {name}
+PATCH  /api/projects/:id        {name?, description?}
 DELETE /api/projects/:id        cascades to its tasks
 
 POST   /api/projects/:id/tasks  {title, description?, label?, status?}
