@@ -224,7 +224,7 @@ pub async fn create_task(
     )
     .bind(project_id)
     .bind(trimmed(&body.title, 200, "title")?)
-    .bind(body.description.trim())
+    .bind(trimmed_or_empty(&body.description, 20000, "description")?)
     .bind(body.label.map(Label::as_str))
     .bind(status)
     .bind(POSITION_STEP)
@@ -254,6 +254,11 @@ pub async fn update_task(
         .as_deref()
         .map(|t| trimmed(t, 200, "title"))
         .transpose()?;
+    let description = body
+        .description
+        .as_deref()
+        .map(|d| trimmed_or_empty(d, 20000, "description"))
+        .transpose()?;
 
     sqlx::query_as(
         "update tasks set
@@ -266,7 +271,7 @@ pub async fn update_task(
     )
     .bind(id)
     .bind(title)
-    .bind(body.description.as_deref().map(str::trim))
+    .bind(description)
     .bind(body.label.is_some())
     .bind(body.label.flatten().map(Label::as_str))
     .fetch_optional(&state.db)
