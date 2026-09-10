@@ -10,6 +10,7 @@ pub enum AppError {
     NotFound,
     BadRequest(String),
     Unauthorized,
+    Conflict(String),
     Db(sqlx::Error),
 }
 
@@ -28,12 +29,19 @@ impl IntoResponse for AppError {
             Self::NotFound => (StatusCode::NOT_FOUND, "not found".to_string()),
             Self::BadRequest(m) => (StatusCode::BAD_REQUEST, m),
             Self::Unauthorized => (StatusCode::UNAUTHORIZED, "unauthorized".to_string()),
+            Self::Conflict(m) => (StatusCode::CONFLICT, m),
             Self::Db(e) => {
                 // Constraint violations are the client's fault, everything else is ours.
                 if let Some(db) = e.as_database_error()
                     && matches!(db.code().as_deref(), Some("23514" | "23503" | "23505"))
                 {
-                    (StatusCode::BAD_REQUEST, db.message().to_string())
+                    let message = match db.code().as_deref() {
+                        Some("23503") => "referenced entity does not exist",
+                        Some("23505") => "entity already exists",
+                        Some("23514") => "invalid data provided",
+                        _ => "invalid data provided",
+                    };
+                    (StatusCode::BAD_REQUEST, message.to_string())
                 } else {
                     tracing::error!(error = %e, "database error");
                     (

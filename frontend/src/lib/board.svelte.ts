@@ -107,7 +107,10 @@ export async function deleteProject(id: string) {
 
 // ------------------------------------------------------------------ board
 
+let boardGen = 0;
+
 export async function openBoard(id: string, quiet = false) {
+  const gen = ++boardGen;
   if (!quiet) {
     board.loading = true;
     board.tasks = [];
@@ -116,12 +119,16 @@ export async function openBoard(id: string, quiet = false) {
   }
   try {
     const data = await api.board(id);
+    if (gen !== boardGen) return;
     board.project = data.project;
     board.tasks = data.tasks;
   } catch (error) {
+    if (gen !== boardGen) return;
     fail(error);
   } finally {
-    board.loading = false;
+    if (gen === boardGen) {
+      board.loading = false;
+    }
   }
 }
 
@@ -207,7 +214,22 @@ export async function moveTask(id: string, status: Status, index: number) {
     const updated = await api.moveTask(id, status, absolute);
     Object.assign(task, updated);
     if (Math.abs(updated.position - guess) > 0.5 && board.project) {
-      await openBoard(board.project.id, true);
+      const projectId = board.project.id;
+      const data = await api.board(projectId);
+      if (board.project?.id === projectId) {
+        const freshMap = new Map(data.tasks.map((t) => [t.id, t]));
+        const knownIds = new Set(board.tasks.map((t) => t.id));
+        const merged = board.tasks.map((local) => {
+          const remote = freshMap.get(local.id);
+          return remote ? { ...local, position: remote.position, status: remote.status } : local;
+        });
+        for (const remote of data.tasks) {
+          if (!knownIds.has(remote.id)) {
+            merged.push(remote);
+          }
+        }
+        board.tasks = merged;
+      }
     }
   } catch (error) {
     Object.assign(task, snapshot);
