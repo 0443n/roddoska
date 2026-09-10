@@ -35,7 +35,13 @@ impl IntoResponse for AppError {
                 if let Some(db) = e.as_database_error()
                     && matches!(db.code().as_deref(), Some("23514" | "23503" | "23505"))
                 {
-                    (StatusCode::BAD_REQUEST, db.message().to_string())
+                    let message = match db.code().as_deref() {
+                        Some("23503") => "referenced entity does not exist",
+                        Some("23505") => "entity already exists",
+                        Some("23514") => "invalid data provided",
+                        _ => "invalid data provided",
+                    };
+                    (StatusCode::BAD_REQUEST, message.to_string())
                 } else {
                     tracing::error!(error = %e, "database error");
                     (
