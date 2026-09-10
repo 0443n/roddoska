@@ -10,6 +10,7 @@ pub enum AppError {
     NotFound,
     BadRequest(String),
     Unauthorized,
+    Conflict(String),
     Db(sqlx::Error),
 }
 
@@ -28,6 +29,7 @@ impl IntoResponse for AppError {
             Self::NotFound => (StatusCode::NOT_FOUND, "not found".to_string()),
             Self::BadRequest(m) => (StatusCode::BAD_REQUEST, m),
             Self::Unauthorized => (StatusCode::UNAUTHORIZED, "unauthorized".to_string()),
+            Self::Conflict(m) => (StatusCode::CONFLICT, m),
             Self::Db(e) => {
                 // Constraint violations are the client's fault, everything else is ours.
                 if let Some(db) = e.as_database_error()

@@ -287,15 +287,42 @@ pub async fn move_task(
     Path(id): Path<Uuid>,
     Json(body): Json<MoveTask>,
 ) -> Result<Json<Task>, AppError> {
+    let mut attempts = 0;
+    loop {
+        match try_move_task(&state, id, &body).await {
+            Ok(task) => return Ok(Json(task)),
+            Err(AppError::Db(ref e))
+                if e.as_database_error().and_then(|d| d.code()).as_deref() == Some("40P01") =>
+            {
+                attempts += 1;
+                if attempts >= 3 {
+                    return Err(AppError::Conflict(
+                        "concurrent move conflict, please retry".to_string(),
+                    ));
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(50 * attempts)).await;
+            }
+            Err(e) => return Err(e),
+        }
+    }
+}
+
+async fn try_move_task(state: &AppState, id: Uuid, body: &MoveTask) -> Result<Task, AppError> {
     let status = body.status.as_str();
     let mut tx = state.db.begin().await?;
 
     let (project_id,): (Uuid,) =
-        sqlx::query_as("select project_id from tasks where id = $1 for update")
+        sqlx::query_as("select project_id from tasks where id = $1")
             .bind(id)
             .fetch_optional(&mut *tx)
             .await?
             .ok_or(AppError::NotFound)?;
+
+    sqlx::query("select id from projects where id = $1 for update")
+        .bind(project_id)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or(AppError::NotFound)?;
 
     // Siblings already sitting in the destination column, this card excluded.
     let siblings: Vec<(Uuid, f64)> = sqlx::query_as(
@@ -347,7 +374,7 @@ pub async fn move_task(
     .await?;
 
     tx.commit().await?;
-    Ok(Json(task))
+    Ok(task)
 }
 
 pub async fn delete_task(
